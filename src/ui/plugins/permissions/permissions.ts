@@ -3,10 +3,10 @@ import { DB } from "../../../database/databaseManager";
 import { server } from "../../../server";
 import { ActionButton, ActionForm, Divider, DynamicElement, Label, LocalizedText, ModalForm, TextField, Toggle } from "../../builder";
 import { RawMessage, system } from "@minecraft/server";
-import { PermissionHolder } from "../../../permissions/model/permissionHolder";
-import { PermissionNode } from "../../../permissions/model/permissionNode";
-import { Group } from "../../../permissions/model/group";
-import { User } from "../../../permissions/model/user";
+import { PermissionHolder } from "../../../plugins/permissions/model/permissionHolder";
+import { PermissionNode } from "../../../plugins/permissions/model/permissionNode";
+import { Group } from "../../../plugins/permissions/model/group";
+import { User } from "../../../plugins/permissions/model/user";
 
 export const permissions: ActionForm = {
     type: "action",
@@ -75,7 +75,7 @@ export const permissions: ActionForm = {
                         (context) => {
                             // Load plugin
                             DB.Permissions.set("-auEnabled", true);
-                            system.runJob(server.permission.loadPlugin() as Generator<void, void, void>);
+                            system.runJob(server.plugins.load("permissions"));
 
                             context.back();
                         }

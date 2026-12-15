@@ -9,7 +9,7 @@ import {
 import { Player, RawMessage, system } from "@minecraft/server";
 import { Translations, TranslationsType } from "../utils/translations";
 import { server } from "../server";
-import { PermissionManager } from "../permissions/permissionManager";
+import { PermissionManager } from "../plugins/permissions/permissionManager";
 
 export type FormData = ActionFormData | ModalFormData | MessageFormData;
 

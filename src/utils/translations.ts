@@ -54,8 +54,8 @@ export const Translations = Object.freeze({
         },
         Plugins: {
             Main: {
-                Title: "%pluginsMain.title" as const,
-                PermissionsButtonText: "%pluginsMain.buttons.permissions.text" as const,
+                Title: "%plugins.title" as const,
+                PermissionsButtonText: "%plugins.permissions" as const,
             },
             Permissions: {
                 Title: "%plugins.permissions.title" as const,

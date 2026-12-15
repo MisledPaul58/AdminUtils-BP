@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WildcardProcessor } from "../src/permissions/utils/wildcardProcessor";
+import { WildcardProcessor } from "../src/plugins/permissions/utils/wildcardProcessor";
 
 describe("WildcardProcessor", () => {
     it("identifies the root wildcard", () => {

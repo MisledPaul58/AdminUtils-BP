@@ -1,5 +1,5 @@
 import { Database } from "./database";
-import { GroupSerializedData, UserSerializedData } from "../permissions/model/permissionHolder";
+import { GroupSerializedData, UserSerializedData } from "../plugins/permissions/model/permissionHolder";
 import { GameMode, Vector3, world } from "@minecraft/server";
 
 export type GenericSchema = Record<string, any>;
@@ -46,6 +46,10 @@ export interface PermissionsSchema {
     "groups": Record<string, GroupSerializedData>;
 }
 
+export interface ChatRanksSchema {
+    "-auEnabled": boolean;
+}
+
 class DatabaseManager {
     public loaded: boolean = false;
 
@@ -55,7 +59,8 @@ class DatabaseManager {
         Config: new Database<ConfigSchema>("Config"),
         PlayerData: new Database<PlayerDataSchema>("PlayerData"),
         Freecam: new Database<GenericSchema>("Freecam"),
-        Permissions: new Database<PermissionsSchema>("Permissions")
+        Permissions: new Database<PermissionsSchema>("Permissions"),
+        ChatRanks: new Database<ChatRanksSchema>("ChatRanks")
     };
 
     public *loadAll() {
@@ -65,6 +70,7 @@ class DatabaseManager {
         yield* this.tables.PlayerData.fetch();
         yield* this.tables.Freecam.fetch();
         yield* this.tables.Permissions.fetch();
+        yield* this.tables.ChatRanks.fetch();
 
         this.loaded = true;
         console.warn("[DATABASE] All databases have been loaded successfully.");

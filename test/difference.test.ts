@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Change, ChangeType, Difference } from "../src/permissions/utils/difference";
+import { Change, ChangeType, Difference } from "../src/plugins/permissions/utils/difference";
 
 describe("Difference", () => {
     it("records additions and removals", () => {

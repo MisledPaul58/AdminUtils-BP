@@ -1,7 +1,7 @@
 import { ActionButton, ActionForm, Dropdown, Label, ModalForm, Slider, TextField } from "../../builder";
 import { Translations } from "../../../utils/translations";
 import { server } from "../../../server";
-import { Group } from "../../../permissions/model/group";
+import { Group } from "../../../plugins/permissions/model/group";
 import { RawMessage, world } from "@minecraft/server";
 
 export const groups: ActionForm = {

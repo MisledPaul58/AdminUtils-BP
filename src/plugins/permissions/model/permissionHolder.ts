@@ -2,8 +2,8 @@ import { PermissionNode } from "./permissionNode";
 import { Group } from "./group";
 import { WildcardProcessor } from "../utils/wildcardProcessor";
 import { ChangeType, Difference } from "../utils/difference";
-import { DirtyListener, PersistableEntity } from "../../utils/persistence/persistableEntity";
-import { DB } from "../../database/databaseManager";
+import { DirtyListener, PersistableEntity } from "../../../utils/persistence/persistableEntity";
+import { DB } from "../../../database/databaseManager";
 
 export enum HolderType {
     USER = "USER",
@@ -18,7 +18,7 @@ export interface BaseSerializedData {
     parents: string[];
 }
 
-export interface GroupSerializedData extends BaseSerializedData{
+export interface GroupSerializedData extends BaseSerializedData {
     displayName: string;
     weight: number;
 }
@@ -312,23 +312,26 @@ export abstract class PermissionHolder extends PersistableEntity {
         }
     }
 
-    *loadPermissionsFromData(data: GroupSerializedData | UserSerializedData) {
+    *loadPermissionsFromData(data: GroupSerializedData | UserSerializedData): Generator<void, void, void> {
         for (const [permission, value] of Object.entries(data.permissions)) {
             const node = new PermissionNode(permission, value);
-            yield this.nodeMap.set(permission, node);
+            this.nodeMap.set(permission, node);
+            yield;
         }
 
         for (const [permission, value] of Object.entries(data.wildcards)) {
             const wildcard = new PermissionNode(permission, value);
-            yield this.wildcardMap.set(permission, wildcard);
+            this.wildcardMap.set(permission, wildcard);
+            yield;
         }
     }
 
-    *loadParentsFromData(data: GroupSerializedData | UserSerializedData, groupMap: Map<string, Group>) {
+    *loadParentsFromData(data: GroupSerializedData | UserSerializedData, groupMap: Map<string, Group>): Generator<void, void, void> {
         for (const groupId of data.parents) {
             const group = groupMap.get(groupId);
             if (group) {
-                yield this.inheritanceMap.set(groupId, group);
+                this.inheritanceMap.set(groupId, group);
+                yield;
             }
         }
     }

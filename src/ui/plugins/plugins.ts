@@ -16,6 +16,15 @@ const pluginsMain: ActionForm = {
             action: (context) => {
                 context.goTo("permissions");
             }
+        } as ActionButton,
+        {
+            type: "button",
+            text: () => DB.ChatRanks.get("-auEnabled") ? "§l§a%plugins.chatRanks§r" : "§c%plugins.chatRanks§r",
+            subText: "%ui.subText.manage",
+            permission: "ui.plugins.chatRanks",
+            action: (context) => {
+
+            }
         } as ActionButton
     ]
 }
@@ -43,7 +52,9 @@ class PluginsLoader extends UiLoader {
         groupProperties,
         groups,
         users,
-        userConfig
+        userConfig,
+
+
     }
 }
 

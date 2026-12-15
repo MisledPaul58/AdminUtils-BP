@@ -1,19 +1,21 @@
 import { Group } from "./model/group";
 import { User } from "./model/user";
-import { CommandPermissionLevel, Player, PlayerPermissionLevel, system, world } from "@minecraft/server";
-import { Translations } from "../utils/translations";
+import { Player, PlayerPermissionLevel, world } from "@minecraft/server";
+import { Translations } from "../../utils/translations";
 import { BaseSerializedData, GroupSerializedData, UserSerializedData } from "./model/permissionHolder";
-import { AutoSaveManager } from "../utils/persistence/autoSaveManager";
-import { DB } from "../database/databaseManager";
-import { server } from "../server";
-import { EventEmitter } from "../events/eventEmitter";
+import { AutoSaveManager } from "../../utils/persistence/autoSaveManager";
+import { DB } from "../../database/databaseManager";
+import { Plugin } from "../plugin";
 
 export enum PermissionCheckError {
     INVALID_PERMISSION
 }
 
-export class PermissionManager {
+export class PermissionManager implements Plugin {
+    public readonly id = "permissions";
+
     private autoSave: AutoSaveManager;
+    private readonly isAdmin: (username: string) => boolean;
 
     private groups = new Map<string, Group>();
     private users = new Map<string, User>();
@@ -66,18 +68,13 @@ export class PermissionManager {
         "ui.plugins.permissions.genericHolder.manageInheritance.addParent",
         "ui.plugins.permissions.genericHolder.manageInheritance.parent",
         "ui.plugins.permissions.genericHolder.manageInheritance.parent.edit",
-        "ui.plugins.permissions.genericHolder.manageInheritance.parent.remove"
+        "ui.plugins.permissions.genericHolder.manageInheritance.parent.remove",
+        "ui.plugins.chatRanks"
     ] as const;
 
-    constructor(eventSource: EventEmitter, autoSaveManager: AutoSaveManager) {
+    constructor(autoSaveManager: AutoSaveManager, isAdmin: (username: string) => boolean) {
         this.autoSave = autoSaveManager;
-
-        // Permission groups and users are cached in memory, so they must be
-        // reloaded whenever the database is restored from a backup.
-        eventSource.on("databaseRestored", () => {
-            if (!this.isEnabled()) return;
-            system.runJob(this.loadPlugin() as Generator<void, void, void>);
-        });
+        this.isAdmin = isAdmin;
     }
 
     public isValidPermission(permission: string): boolean {
@@ -192,7 +189,7 @@ export class PermissionManager {
             return PermissionCheckError.INVALID_PERMISSION;
 
         if (!this.isEnabled()) {
-            return server.isAdmin(player.name);
+            return this.isAdmin(player.name);
         }
 
         if (player.playerPermissionLevel === PlayerPermissionLevel.Operator) return true;
@@ -206,7 +203,7 @@ export class PermissionManager {
         return !!result;
     }
 
-    *loadPlugin() {
+    public *load(): Generator<void, void, void> {
         // Always start from scratch so enabling the plugin after a database
         // restore cannot keep stale groups or users around.
         this.groups.clear();
@@ -215,7 +212,7 @@ export class PermissionManager {
         this.subscribeToPlayerJoins();
     }
 
-    private *loadFromDatabase() {
+    private *loadFromDatabase(): Generator<void, void, void> {
         try {
             const groups = DB.Permissions.get("groups") ?? {};
             const users = DB.Permissions.get("users") ?? {};
@@ -227,7 +224,8 @@ export class PermissionManager {
 
                 yield* group.loadPermissionsFromData(groupData as BaseSerializedData & GroupSerializedData);
 
-                yield this.groups.set(id, group);
+                this.groups.set(id, group);
+                yield;
             }
 
             for (const group of this.groups.values()) {
@@ -242,7 +240,8 @@ export class PermissionManager {
 
                 yield* user.loadPermissionsFromData(userData as BaseSerializedData & UserSerializedData);
 
-                yield this.users.set(id, user);
+                this.users.set(id, user);
+                yield;
             }
 
             for (const user of this.users.values()) {

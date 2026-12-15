@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PermissionNode } from "../src/permissions/model/permissionNode";
+import { PermissionNode } from "../src/plugins/permissions/model/permissionNode";
 
 describe("PermissionNode", () => {
     it("marks non-wildcard permissions with level -1", () => {

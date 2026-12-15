@@ -1,6 +1,6 @@
 import { ActionButton, ActionElement, ActionForm, Divider, Label, ModalForm } from "../../builder";
 import { server } from "../../../server";
-import { User } from "../../../permissions/model/user";
+import { User } from "../../../plugins/permissions/model/user";
 
 export const users: ActionForm = {
     type: "action",

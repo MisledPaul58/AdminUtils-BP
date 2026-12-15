@@ -1,5 +1,5 @@
 import { GroupSerializedData, HolderType, PermissionHolder } from "./permissionHolder";
-import { DirtyListener } from "../../utils/persistence/persistableEntity";
+import { DirtyListener } from "../../../utils/persistence/persistableEntity";
 
 export class Group extends PermissionHolder {
     public displayName: string;

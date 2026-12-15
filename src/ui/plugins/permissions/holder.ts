@@ -1,9 +1,9 @@
 import { ActionButton, ActionForm, Dropdown, ModalForm } from "../../builder";
 import { RawMessage } from "@minecraft/server";
-import { Group } from "../../../permissions/model/group";
-import { User } from "../../../permissions/model/user";
+import { Group } from "../../../plugins/permissions/model/group";
+import { User } from "../../../plugins/permissions/model/user";
 import { server } from "../../../server";
-import { PermissionHolder } from "../../../permissions/model/permissionHolder";
+import { PermissionHolder } from "../../../plugins/permissions/model/permissionHolder";
 
 export const manageInheritance: ActionForm = {
     type: "action",

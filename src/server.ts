@@ -4,17 +4,48 @@ import { DB, DBManager } from "./database/databaseManager";
 import { EventEmitter } from "./events/eventEmitter";
 import { world, system, RawMessage } from "@minecraft/server";
 import { TranslationsType } from "./utils/translations";
-import { PermissionManager } from "./permissions/permissionManager";
+import { PermissionManager } from "./plugins/permissions/permissionManager";
 import { loadUIs } from "./ui/index";
 import { AutoSaveManager } from "./utils/persistence/autoSaveManager";
 import { backups, BackupResult } from "./database/backups";
+import { PluginManager } from "./plugins/pluginManager";
+import type { ChatRankManager } from "./plugins/chatRanks/chatRankManager";
+import { registerPlugins } from "./plugins/registerPlugins";
+
+type ServerState = "idle" | "starting" | "ready";
+
+export interface PluginMap {
+    permissions: PermissionManager;
+    chatRanks: ChatRankManager;
+}
 
 export abstract class ServerBootstrap extends EventEmitter {
-    private _isInitialized: boolean = false;
+    private _state: ServerState = "idle";
     public abstract ui: UIManager;
     public abstract permission: PermissionManager;
+    public abstract resetConfig(): void;
 
-    protected initAdminUtils() {
+    public readonly plugins: PluginManager<PluginMap>;
+
+    protected constructor(plugins: PluginManager<PluginMap>) {
+        super();
+        this.plugins = plugins;
+
+        // Plugins may cache database state, so reload them after a restore.
+        this.on("databaseRestored", () => system.runJob(this.plugins.loadAll()));
+    }
+
+    /**
+     * Starts the asynchronous initialization job. Call this once from the
+     * composition root, after all plugins have been registered.
+     */
+    public start(): void {
+        if (this._state !== "idle") {
+            throw new Error("Server has already been started.");
+        }
+
+        this._state = "starting";
+
         const self = this;
         console.warn(`${JSON.stringify(Array.from(this.ui.forms.keys()))}`);
         system.runJob(function* () {
@@ -26,45 +57,44 @@ export abstract class ServerBootstrap extends EventEmitter {
                 self.resetConfig();
             }
 
-            if (DB.Permissions.get("-auEnabled")) {
-                yield* self.permission.loadPlugin();
-            }
+            yield* self.plugins.loadAll();
 
-            server._isInitialized = true;
+            self._state = "ready";
             console.warn(`${JSON.stringify(Array.from(self.ui.forms.keys()))}`);
         }() as Generator<void, void, void>);
     }
 
-    get isInitialized() {
-        return this._isInitialized;
+    get isInitialized(): boolean {
+        return this._state === "ready";
     }
-
-    abstract resetConfig(): void;
 }
 
 class Server extends ServerBootstrap {
     public readonly globalAutoSave = new AutoSaveManager(this);
 
     public ui: UIManager = new UIManager();
-    public permission: PermissionManager = new PermissionManager(this, this.globalAutoSave);
+    public permission: PermissionManager = new PermissionManager(
+        this.globalAutoSave,
+        username => this.isAdmin(username)
+    );
 
     constructor() {
-        super();
-        this.initAdminUtils();
+        super(new PluginManager<PluginMap>());
+
+        this.once("firstLoad", () => this.resetConfig());
         this.once("ready", () => backups.startAutoBackup());
         //TODO inicializar todas las variables como ui fuera de la clase en server.once("ready"), por ejemplo
     }
 
-    resetConfig() {
+    public resetConfig() {
         DB.Config.clear();
         DB.Config.assignMemory(defaultConfig);
     }
 
     /**
-     * Restores a database backup and notifies listeners (auto-save, plugins) so
-     * they can drop cached state. Centralised here so callers don't need to know
-     * which systems cache database data; new plugins can subscribe to
-     * "databaseRestored".
+     * Restores a database backup and notifies listeners (auto-save, plugin
+     * manager) so they can drop cached state. Centralised here so callers don't
+     * need to know which systems cache database data.
      */
     public restoreDatabase(slot: number): BackupResult {
         const result = backups.restore(slot);
@@ -98,7 +128,5 @@ class Server extends ServerBootstrap {
 }
 
 export const server = new Server();
-
-server.once("firstLoad", () => {
-    server.resetConfig();
-});
+registerPlugins(server);
+server.start();
