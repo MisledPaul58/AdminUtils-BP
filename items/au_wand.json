@@ -21,7 +21,8 @@
             "minecraft:enchantable": {
                 "slot": "sword",
                 "value": 1
-            }
+            },
+            "minecraft:allow_off_hand": false
         }
     }
 }

@@ -1,3 +1,14 @@
 scripts/database.ts
 scripts/database2.ts
 /scripts/xd.ts
+
+# IDE / editor
+.idea/
+*.iml
+
+# Generated source maps
+*.js.map
+
+# Tool caches
+node_modules/.vite/
+node_modules/.vitest-cache/
